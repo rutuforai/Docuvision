@@ -1,0 +1,16 @@
+# DocuVision — .dockerignore
+.git/
+.gitignore
+*.md
+.env
+.env.*
+__pycache__/
+*.pyc
+.venv/
+venv/
+mlruns/
+uploads/
+logs/
+tests/
+.idea/
+.vscode/

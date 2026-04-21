@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>DocuVision | Document Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b;
+            --surface: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --glass-blur: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        nav {
+            padding: 24px 48px;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #6366f1, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            gap: 32px;
+            padding: 48px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 32px;
+            backdrop-filter: var(--glass-blur);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            flex: 1;
+        }
+
+        .upload-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            background: rgba(255,255,255,0.01);
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .dropzone svg {
+            width: 48px;
+            height: 48px;
+            color: var(--primary);
+            margin-bottom: 16px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loader {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results-panel {
+            display: none;
+            animation: slideIn 0.5s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .data-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .data-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        .data-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .confidence-badge {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            margin-left: 8px;
+            font-weight: 500;
+            vertical-align: middle;
+        }
+
+        .confidence-badge.low {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .confidence-badge.medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .table-container {
+            margin-top: 24px;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(255,255,255,0.05);
+            padding: 16px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        td {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 0.95rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #ef4444;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                flex-direction: column;
+            }
+            .panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">DocuVision API</div>
+    </nav>
+
+    <main>
+        <!-- LEFT PANEL: UPLOAD -->
+        <div class="panel upload-panel">
+            <h1>Extract Intel</h1>
+            <p class="subtitle">Upload a scanned invoice, receipt, or PO. PaddleOCR and LayoutLMv3 will automatically extract structured entities.</p>
+            
+            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+                <div id="dropText">Drag and drop your PDF here<br><span style="font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; display: block;">or click to browse files</span></div>
+                <input type="file" id="fileInput" accept="application/pdf">
+            </div>
+
+            <button class="btn" id="uploadBtn" onclick="processDocument()" disabled>
+                <div class="loader" id="btnLoader"></div>
+                <span id="btnText">Process Document</span>
+            </button>
+        </div>
+
+        <!-- RIGHT PANEL: RESULTS -->
+        <div class="panel results-panel" id="resultsPanel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2>DocuVision AI Pipeline</h2>
+                <span id="docTypeTag" style="background: rgba(99, 102, 241, 0.2); color: var(--primary); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">INVOICE</span>
+            </div>
+
+            <!-- Architecture Stages Visualisation -->
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 24px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.05em;">Execution Trace</div>
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: var(--success);">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span>OpenCV PDF Normalisation (Deskewed & Binarised)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span>PaddleOCR Raw Extraction (Conf: <span id="ocrConf"></span>%)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span id="layoutEngineText">Detectron2 Layout / Fine-Tuned LayoutLMv3 Evaluated</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span id="tableEngineText">Camelot Robust Grid Table Extraction Initialized</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-grid" style="margin-top: 0;">
+                <div class="data-card">
+                    <div class="data-label">Vendor Name</div>
+                    <div class="data-value" id="valVendor">-</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-label">Date</div>
+                    <div class="data-value" id="valDate">-</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-label">Invoice Number</div>
+                    <div class="data-value" id="valInvoiceNo">-</div>
+                </div>
+                <div class="data-card">
+                    <div class="data-label">Total Amount</div>
+                    <div class="data-value" id="valTotal">-</div>
+                </div>
+            </div>
+
+            <div class="table-container" id="lineItemsContainer" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lineItemsBody">
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Error processing document.</div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const dropText = document.getElementById('dropText');
+        const btnLoader = document.getElementById('btnLoader');
+        const btnText = document.getElementById('btnText');
+        
+        let selectedFile = null;
+
+        // Drag and Drop Handling
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (file.type !== 'application/pdf') {
+                showToast("Please select a PDF file.");
+                return;
+            }
+            selectedFile = file;
+            dropText.innerHTML = `<span style="color: var(--primary); font-weight: 600;">${file.name}</span><br><span style="font-size: 0.8rem; color: var(--text-muted);">${(file.size/1024/1024).toFixed(2)} MB</span>`;
+            uploadBtn.disabled = false;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+        function setField(id, fieldData) {
+            const el = document.getElementById(id);
+            if (!fieldData || !fieldData.value) {
+                el.innerHTML = '<span style="color: var(--text-muted)">Not found</span>';
+                return;
+            }
+            
+            let confClass = "high";
+            if (fieldData.confidence < 0.6) confClass = "low";
+            else if (fieldData.confidence < 0.8) confClass = "medium";
+
+            el.innerHTML = `
+                ${fieldData.value} 
+                <span class="confidence-badge ${confClass}">${Math.round(fieldData.confidence * 100)}%</span>
+            `;
+        }
+
+        async function processDocument() {
+            if (!selectedFile) return;
+
+            // UI Loading state
+            uploadBtn.disabled = true;
+            btnLoader.style.display = 'block';
+            btnText.innerText = 'Processing...';
+            document.getElementById('resultsPanel').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append("file", selectedFile);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || "Upload failed");
+                }
+
+                const data = await response.json();
+                const res = data.result;
+
+                // Populate Results
+                document.getElementById('docTypeTag').innerText = res.document_type || 'UNKNOWN';
+                document.getElementById('ocrConf').innerText = Math.round(res.ocr_confidence * 100);
+
+                const hasCamelot = res.warnings && res.warnings.some(w => w.includes("Camelot"));
+                const hasDetectron = res.warnings && res.warnings.some(w => w.includes("Detectron2"));
+                
+                document.getElementById('tableEngineText').innerText = hasCamelot ? 
+                    "Camelot Robust Grid Table Extracted Line Items" : 
+                    "Heuristic NER Fallbacks Activated for Tables";
+
+                document.getElementById('layoutEngineText').innerText = hasDetectron ? 
+                    "Detectron2 PubLayNet Layout Segmentation Active" : 
+                    `Layout Engine: ${res.layout_model_used.toUpperCase()}`;
+
+                setField('valVendor', res.vendor);
+                setField('valDate', res.date);
+                setField('valInvoiceNo', res.invoice_number);
+                setField('valTotal', res.total);
+
+                // Line Items
+                const tbody = document.getElementById('lineItemsBody');
+                tbody.innerHTML = '';
+                if (res.line_items && res.line_items.length > 0) {
+                    res.line_items.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${item.description?.value || '-'}</td>
+                            <td style="font-weight: 500;">${item.total?.value || '-'}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                    document.getElementById('lineItemsContainer').style.display = 'block';
+                } else {
+                    document.getElementById('lineItemsContainer').style.display = 'none';
+                }
+
+                // Show panel
+                document.getElementById('resultsPanel').style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                showToast(error.message);
+            } finally {
+                // Reset styling
+                uploadBtn.disabled = false;
+                btnLoader.style.display = 'none';
+                btnText.innerText = 'Process Document';
+            }
+        }
+    </script>
+</body>
+</html>

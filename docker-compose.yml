@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  # ── DocuVision API ──────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: docuvision:latest
+    container_name: docuvision_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist uploads and MLflow run data
+      - ./uploads:/app/uploads
+      - ./mlruns:/app/mlruns
+      - ./logs:/app/logs
+      - ./models:/app/models
+    environment:
+      - MLFLOW_TRACKING_URI=file:///app/mlruns
+      - MLFLOW_EXPERIMENT_NAME=docuvision
+      - MODEL_VERSION=1.0.0
+      - LOG_LEVEL=info
+    env_file:
+      - .env.example
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - docuvision_net
+
+  # ── MLflow UI ───────────────────────────────────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.13.0
+    container_name: docuvision_mlflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    command: >
+      mlflow server
+        --backend-store-uri file:///mlruns
+        --default-artifact-root file:///mlruns
+        --host 0.0.0.0
+        --port 5000
+    networks:
+      - docuvision_net
+
+networks:
+  docuvision_net:
+    driver: bridge
